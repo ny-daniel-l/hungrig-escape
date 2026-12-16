@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hungrig – Escape Room</title>
-<meta name="claude:search" content="Code-Station für ein kurzes Escape-Room-Spiel im Büro rund um Emily Dickinsons Gedicht „I had been hungry, all the Years“ und den chinesischen Tierkreis. Spieler geben ihren Namen und zwei vierstellige Codes ein, ein goldenes Tierkreis-Rad leuchtet auf und am Ende erscheint ein Foto. Mit eigenem Timer pro Spieler, Rangliste und Tipps, in Lackrot und Gold.">
+<meta name="claude:search" content="Code-Station für ein kurzes Escape-Room-Spiel im Büro rund um Emily Dickinsons Gedicht „I had been hungry, all the Years“ und den chinesischen Tierkreis. Spieler geben ihren Namen und zwei vierstellige Codes ein, ein goldenes Tierkreis-Rad leuchtet auf und am Ende erscheint ein Foto. Mit eigenem Timer pro Spieler, Rangliste und Tipps, die je drei Minuten kosten, in Lackrot und Gold.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -89,7 +89,7 @@ const ANIMALS=[['鼠','Ratte'],['牛','Büffel'],['虎','Tiger'],['兔','Hase'],
 // shortcut: SHA-256 only hides the codes from a quick look at the source; the texts after each code are still readable there.
 const HASH=['0a95ca5e3efad73cd92ae12559d1189d05ff48b6344f0f83f760e59352f22689','8f0f97e140e126a4404a09eb1e14a53b7c742701c4290a5d1702d14daec22ee8'];
 // each player's 20 minutes start at the name screen
-const LIMIT=20*60*1000, KEY='hungry-state';
+const LIMIT=20*60*1000, KEY='hungry-state', PEN=3*60*1000; // every hint costs 3 minutes (same rule on the server)
 
 // leaderboard Worker (hungrig-rangliste); empty = no leaderboard, game still works
 const API='https://hungrig-rangliste.hungrig-rangliste.workers.dev';
@@ -108,7 +108,8 @@ const STAGES=[
   body:'<p class="win">Du hast es gelöst!</p><p class="prize">Hier ist dein Preis:</p><div id="photo"></div><blockquote>Nor was I hungry—so I found<br>That Hunger—was a way<br>Of Persons outside Windows—<br>The Entering—takes away—</blockquote><p><b>Jetzt bringt Daniel sein Chicken!</b> Erst wenn es bei ihm ist, ist er nicht mehr hungrig.</p>'}
 ];
 
-const FRESH=()=>({stage:0,name:'',start:0,hints:0,end:0,posted:false,code:''});
+const FRESH=()=>({stage:0,name:'',start:0,hints:0,used:0,end:0,posted:false,code:''});
+const raw=()=>(S.end||Date.now())-S.start, total=()=>raw()+S.used*PEN;
 let S=FRESH();
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 // state from before the name screen has no name: start over
@@ -148,7 +149,7 @@ function render(){
     (st.name||S.stage===3?`<h3>Rangliste</h3><ol id="board"><li class="note">Lädt …</li></ol>`:'')+
     (st.hints?`<form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Code, vier Ziffern" placeholder="····"><button>Öffnen</button></form><div id="msg" role="status"></div>
       <div class="hints">${shown.map(h=>`<p>Tipp: ${h}</p>`).join('')}</div>
-      ${S.hints<st.hints.length?`<button class="ghost" id="hint" type="button">Tipp ${S.hints+1} von ${st.hints.length} zeigen</button>`:''}`:'');
+      ${S.hints<st.hints.length?`<button class="ghost" id="hint" type="button">Tipp ${S.hints+1} von ${st.hints.length} zeigen (−3 Min.)</button>`:''}`:'');
   if(S.stage===3){
     const ph=$('photo');ph.style.display='block';
     const img=new Image();img.alt='Daniel isst Chicken';
@@ -156,7 +157,7 @@ function render(){
     img.onerror=()=>{ph.innerHTML='<div class="ph">Hier erscheint euer Foto: die Person, die Chicken isst.</div>'};
     img.src='chicken.png';
   }
-  $('hint')?.addEventListener('click',()=>{S.hints++;save();render()});
+  $('hint')?.addEventListener('click',()=>{S.hints++;S.used++;save();render();tick()});
   $('f')?.addEventListener('submit',check);
   $('nf')?.addEventListener('submit',e=>{
     e.preventDefault();
@@ -164,9 +165,9 @@ function render(){
     if(!n)return;
     S={...FRESH(),stage:1,name:n,start:Date.now()};save();update();
   });
-  if(S.stage===3)$('mytime').textContent=`${S.name}, eure Zeit: ${fmt(S.end-S.start)}`;
+  if(S.stage===3)$('mytime').textContent=S.used?`${S.name}, eure Zeit: ${fmt(raw())} + ${S.used} ${S.used>1?'Tipps':'Tipp'} × 3 Min. = ${fmt(total())}`:`${S.name}, eure Zeit: ${fmt(raw())}, ohne Tipps!`;
   // post the finish once; retried on reload if the network failed
-  if(st.name||S.stage===3)board(S.stage===3&&!S.posted?{name:S.name,ms:S.end-S.start,code:S.code}:null);
+  if(st.name||S.stage===3)board(S.stage===3&&!S.posted?{name:S.name,ms:raw(),hints:S.used,code:S.code}:null);
   drawWheel();
 }
 
@@ -184,8 +185,8 @@ async function board(post){
     if(!rows.length)$('board').innerHTML='<li class="note">Noch niemand fertig. Ihr könnt die Ersten sein!</li>';
     rows.forEach(x=>{
       const li=document.createElement('li');
-      li.textContent=`${x.name} – ${fmt(x.ms)}`;
-      if(S.stage===3&&x.name===S.name&&x.ms===S.end-S.start)li.className='me';
+      li.textContent=`${x.name} – ${fmt(x.ms)}${x.hints?` (${x.hints} ${x.hints>1?'Tipps':'Tipp'})`:''}`;
+      if(S.stage===3&&x.name===S.name&&x.ms===total())li.className='me';
       $('board').append(li);
     });
   }catch(e){if($('board'))$('board').innerHTML='<li class="note">Rangliste gerade nicht erreichbar.</li>'}
@@ -207,7 +208,7 @@ async function check(e){
 }
 
 function tick(){
-  const left=S.start?LIMIT-((S.end||Date.now())-S.start):LIMIT;
+  const left=S.start?LIMIT-total():LIMIT;
   const t=Math.max(0,left),mm=String(Math.floor(t/60000)).padStart(2,'0'),ss=String(Math.floor(t/1000)%60).padStart(2,'0');
   $('timer').textContent=S.stage===3?`Geschafft · ${mm}:${ss} übrig`:`${mm}:${ss}`;
   $('timer').classList.toggle('late',S.start&&left<=0&&S.stage<3);
