@@ -39,9 +39,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--jade);outline-o
 .seg{transition:opacity 1.2s}
 .lantern{transform-box:fill-box;transform-origin:top center;animation:sway 4s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
-#photo{display:none;margin:14px 0 6px;border:6px solid var(--gold);border-radius:14px;overflow:hidden;background:var(--deep);aspect-ratio:4/3;animation:reveal 1.6s ease-out}
-#photo img{width:100%;height:100%;object-fit:cover;display:block}
-#photo .ph{display:grid;place-items:center;height:100%;text-align:center;padding:20px;color:var(--pale)}
+#photo{display:none;width:fit-content;max-width:100%;margin:14px auto 6px;border:6px solid var(--gold);border-radius:14px;overflow:hidden;background:var(--deep);animation:reveal 1.6s ease-out}
+#photo img{max-height:62vh;max-width:100%;display:block}
+#photo .ph{padding:40px 20px;text-align:center;color:var(--pale)}
+.win{font:500 italic clamp(44px,8vw,68px)/1.05 "Cormorant Garamond",serif;color:var(--gold);margin:0 0 6px;text-align:center}
+.prize{font:500 italic clamp(24px,4vw,32px)/1.2 "Cormorant Garamond",serif;color:var(--pale);text-align:center;margin:0}
 @keyframes reveal{from{opacity:0;transform:scale(.85) rotate(-3deg)}to{opacity:1;transform:none}}
 footer{text-align:center;padding:0 16px 24px;font-size:14px;opacity:.75}
 footer button{min-height:44px;font-size:14px}
@@ -86,13 +88,13 @@ const LIMIT=11*60*1000, KEY='hungry-state';
 const STAGES=[
  null,
  {title:'Ihr habt durchs Fenster geschaut.',
-  body:'<p>Jemand in diesem Büro hungert – seit Jahren. Bringt ihm sein Essen, bevor die Zeit abläuft.</p><blockquote>I looked in Windows, for the Wealth<br>I could not hope—for Mine—</blockquote><p>Mein Rad schläft, bis ihr mir die richtige Zahl bringt. Vier Ziffern.</p>',
+  body:'<p><b>Daniel</b> hungert – seit Jahren. Er schaut durch Fenster auf das Essen der anderen. Bringt ihm sein Essen, bevor die Zeit abläuft.</p><blockquote>I looked in Windows, for the Wealth<br>I could not hope—for Mine—</blockquote><p>Mein Rad schläft, bis ihr mir die richtige Zahl bringt. Vier Ziffern.</p>',
   hints:['Meine Pausen sind die langen Striche im Gedicht: — . Zählt sie.','Jede Strophe ergibt eine Ziffer. Nur die ersten vier Strophen.']},
  {title:'Das Rad dreht sich wieder.',
-  body:'<p>Dieses Jahr gehört dem <b>Pferd 马</b>. Aber mein Tier ist ein anderes:</p><blockquote>The Birds and I, had often shared<br>In Nature\'s—Dining Room—</blockquote><p>Findet <b>mein Zeichen</b> irgendwo im Büro. Dort wartet mein Essen – und eine Frage. Die Antwort gehört hierher.</p>',
+  body:'<p>Dieses Jahr gehört dem <b>Pferd 马</b>. Aber Daniels Tier ist ein anderes:</p><blockquote>The Birds and I, had often shared<br>In Nature\'s—Dining Room—</blockquote><p>Findet <b>mein Zeichen</b> irgendwo im Büro. Dort wartet mein Essen – und eine Frage. Die Antwort gehört hierher.</p>',
   hints:['Nur ein einziges Tier im Rad ist ein Vogel.','Sucht im Büro das Zeichen 鸡 (Hahn).','Zählt im Rad vom Pferd (2026) weiter, bis ihr beim Hahn seid. Jeder Schritt ist ein Jahr.']},
- {title:'Endlich.',
-  body:'<div id="photo"></div><blockquote>Nor was I hungry—so I found<br>That Hunger—was a way<br>Of Persons outside Windows—<br>The Entering—takes away—</blockquote><p><b>Bringt mir jetzt mein Essen!</b> Erst wenn es bei mir ist, habt ihr gewonnen.</p>'}
+ {title:'',
+  body:'<p class="win">Du hast es gelöst!</p><p class="prize">Hier ist dein Preis:</p><div id="photo"></div><blockquote>Nor was I hungry—so I found<br>That Hunger—was a way<br>Of Persons outside Windows—<br>The Entering—takes away—</blockquote><p><b>Jetzt bringt Daniel sein Chicken!</b> Erst wenn es bei ihm ist, ist er nicht mehr hungrig.</p>'}
 ];
 
 let S={stage:1,start:0,hints:0,end:0};
@@ -119,7 +121,7 @@ function drawWheel(){
       <line x1="${e1}" y1="${e2}" x2="${s1}" y2="${s2}" stroke="#e9b949" stroke-opacity=".45" stroke-width="2"/>
       ${me?`<circle cx="${x}" cy="${y}" r="42" fill="#e9b949" opacity=".25"/>`:''}
       <text transform="rotate(${rot} ${x} ${y})" x="${x}" y="${y+16}" text-anchor="middle" font-family="Ma Shan Zheng,serif" font-size="50" fill="${me?'#fff':'#f7e3a8'}">${c}</text>
-      <text transform="rotate(${rot} ${lx} ${ly})" x="${lx}" y="${ly+5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#f7e3a8">${n}${c==='马'&&lit?' · 2026':''}</text>
+      <text transform="rotate(${rot} ${lx} ${ly})" x="${lx}" y="${ly+5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#f7e3a8">${n}${c==='马'&&S.stage===2?' · 2026':''}</text>
     </g>`}).join('');
   $('ring').style.transform=`rotate(${-rot}deg)`;
   $('center').innerHTML=S.stage<2
@@ -130,16 +132,16 @@ function drawWheel(){
 function render(){
   const st=STAGES[S.stage];
   const shown=(st.hints||[]).slice(0,S.hints);
-  $('card').innerHTML=`<h2>${st.title}</h2>${st.body}`+
+  $('card').innerHTML=(st.title?`<h2>${st.title}</h2>`:'')+st.body+
     (st.hints?`<form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Code, vier Ziffern" placeholder="····"><button>Öffnen</button></form><div id="msg" role="status"></div>
       <div class="hints">${shown.map(h=>`<p>Tipp: ${h}</p>`).join('')}</div>
       ${S.hints<st.hints.length?`<button class="ghost" id="hint" type="button">Tipp ${S.hints+1} von ${st.hints.length} zeigen</button>`:''}`:'');
   if(S.stage===3){
     const ph=$('photo');ph.style.display='block';
-    const img=new Image();img.alt='Die hungrige Person';
+    const img=new Image();img.alt='Daniel isst Chicken';
     img.onload=()=>{ph.textContent='';ph.append(img)};
     img.onerror=()=>{ph.innerHTML='<div class="ph">Hier erscheint euer Foto: die Person, die Chicken isst.</div>'};
-    img.src='chicken.jpg';
+    img.src='chicken.png';
   }
   $('hint')?.addEventListener('click',()=>{S.hints++;save();render()});
   $('f')?.addEventListener('submit',check);
