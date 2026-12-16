@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hungrig – Escape Room</title>
+<meta name="claude:search" content="Code-Station für ein kurzes Escape-Room-Spiel im Büro rund um Emily Dickinsons Gedicht „I had been hungry, all the Years“ und den chinesischen Tierkreis. Spieler geben zwei vierstellige Codes ein, ein goldenes Tierkreis-Rad leuchtet auf und am Ende erscheint ein Foto. Mit Timer und Tipps, in Lackrot und Gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#6e0d10;--deep:#4a080b;--gold:#e9b949;--pale:#f7e3a8;--ink:#fff6e6;--jade:#3fd4a4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% 20%,#9b1418,var(--bg) 55%,var(--deep));color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,16px)}
+h1 span{font:500 italic .8em "Cormorant Garamond",serif}
+h1{font:400 clamp(34px,6vw,52px)/1.05 "Ma Shan Zheng","Cormorant Garamond",serif;margin:0;color:var(--gold)}
+#timer{font:700 clamp(26px,4vw,36px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;padding:8px 16px;border:2px solid var(--gold);border-radius:999px;color:var(--pale)}
+#timer.late{color:#fff;background:#d81e1e;border-color:#fff}
+main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,4vw,48px);align-items:center;max-width:1240px;margin:0 auto;padding:8px max(4vw,16px) 32px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative}
+svg{width:100%;height:auto;display:block;max-height:72vh}
+.card{background:rgba(40,4,6,.55);border:1px solid rgba(233,185,73,.45);border-radius:18px;padding:clamp(18px,3vw,32px)}
+.card h2{font:500 italic clamp(26px,3.4vw,36px)/1.1 "Cormorant Garamond",serif;margin:0 0 12px;color:var(--pale)}
+.card p{margin:0 0 12px;max-width:62ch}
+blockquote{margin:12px 0;padding-left:14px;border-left:2px solid var(--gold);font:500 italic 20px/1.35 "Cormorant Garamond",serif;color:var(--pale)}
+form{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+input{flex:1 1 180px;font:700 34px/1 Inter,sans-serif;letter-spacing:.45em;text-align:center;padding:12px 8px 12px 20px;border-radius:12px;border:2px solid var(--gold);background:var(--deep);color:var(--ink)}
+button{font:600 16px/1 Inter,sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--gold);color:#3a0507;cursor:pointer}
+button.ghost{background:transparent;color:var(--pale);border:1px solid rgba(247,227,168,.5)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--jade);outline-offset:2px}
+#msg{min-height:1.5em;font-weight:600}
+#msg.bad{color:#ffb3b3}#msg.ok{color:var(--jade)}
+.hints p{background:rgba(233,185,73,.12);border-radius:10px;padding:10px 14px}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+#ring{transform-origin:300px 300px;transition:transform 2.4s cubic-bezier(.2,.8,.2,1)}
+.seg{transition:opacity 1.2s}
+.lantern{transform-box:fill-box;transform-origin:top center;animation:sway 4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+#photo{display:none;margin:14px 0 6px;border:6px solid var(--gold);border-radius:14px;overflow:hidden;background:var(--deep);aspect-ratio:4/3;animation:reveal 1.6s ease-out}
+#photo img{width:100%;height:100%;object-fit:cover;display:block}
+#photo .ph{display:grid;place-items:center;height:100%;text-align:center;padding:20px;color:var(--pale)}
+@keyframes reveal{from{opacity:0;transform:scale(.85) rotate(-3deg)}to{opacity:1;transform:none}}
+footer{text-align:center;padding:0 16px 24px;font-size:14px;opacity:.75}
+footer button{min-height:44px;font-size:14px}
+@media(prefers-reduced-motion:reduce){.lantern,.shake,#photo{animation:none}#ring,.seg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>我饿了 <span>Hungrig</span></h1>
+  <div id="timer" aria-live="off">11:00</div>
+</header>
+<main>
+  <div class="stage">
+    <svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="Chinesisches Tierkreis-Rad">
+      <defs>
+        <radialGradient id="disc" cx="50%" cy="40%"><stop offset="0" stop-color="#b3191e"/><stop offset="1" stop-color="#5a0a0d"/></radialGradient>
+        <linearGradient id="goldg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a0"/><stop offset="1" stop-color="#b8862a"/></linearGradient>
+        <linearGradient id="lant" x1="0" x2="1"><stop offset="0" stop-color="#ff4a3a"/><stop offset="1" stop-color="#a50f14"/></linearGradient>
+      </defs>
+      <ellipse cx="300" cy="575" rx="210" ry="16" fill="#000" opacity=".25"/>
+      <circle cx="300" cy="300" r="270" fill="url(#goldg)"/>
+      <circle cx="300" cy="300" r="258" fill="url(#disc)"/>
+      <g id="ring"></g>
+      <circle cx="300" cy="300" r="112" fill="#4a080b" stroke="url(#goldg)" stroke-width="6"/>
+      <g id="center"></g>
+      <g transform="translate(40 0)"><g class="lantern"><line x1="0" y1="0" x2="0" y2="36" stroke="#e9b949" stroke-width="2"/><rect x="-14" y="34" width="28" height="8" rx="2" fill="#e9b949"/><ellipse cx="0" cy="72" rx="30" ry="32" fill="url(#lant)"/><path d="M-10 42 Q-26 72 -10 102 M10 42 Q26 72 10 102" stroke="#7a0a0e" stroke-width="2" fill="none"/><rect x="-14" y="100" width="28" height="8" rx="2" fill="#e9b949"/><line x1="0" y1="108" x2="0" y2="130" stroke="#e9b949" stroke-width="3"/></g></g>
+      <g transform="translate(560 0)"><g class="lantern" style="animation-delay:-2s"><line x1="0" y1="0" x2="0" y2="20" stroke="#e9b949" stroke-width="2"/><rect x="-12" y="18" width="24" height="7" rx="2" fill="#e9b949"/><ellipse cx="0" cy="50" rx="25" ry="27" fill="url(#lant)"/><rect x="-12" y="75" width="24" height="7" rx="2" fill="#e9b949"/><line x1="0" y1="82" x2="0" y2="100" stroke="#e9b949" stroke-width="3"/></g></g>
+    </svg>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+</main>
+<footer>Spielleitung: <button class="ghost" id="reset" type="button">Neu starten</button></footer>
+
+<script>
+{
+const ANIMALS=[['鼠','Ratte'],['牛','Büffel'],['虎','Tiger'],['兔','Hase'],['龙','Drache'],['蛇','Schlange'],['马','Pferd'],['羊','Ziege'],['猴','Affe'],['鸡','Hahn'],['狗','Hund'],['猪','Schwein']];
+// shortcut: SHA-256 only hides the codes from a quick look at the source; the texts after each code are still readable there.
+const HASH=['0a95ca5e3efad73cd92ae12559d1189d05ff48b6344f0f83f760e59352f22689','8f0f97e140e126a4404a09eb1e14a53b7c742701c4290a5d1702d14daec22ee8'];
+// players arrive after ~4 min on poem + window; the game master keeps the full 15 min
+const LIMIT=11*60*1000, KEY='hungry-state';
+
+const STAGES=[
+ null,
+ {title:'Ihr habt durchs Fenster geschaut.',
+  body:'<p>Jemand in diesem Büro hungert – seit Jahren. Bringt ihm sein Essen, bevor die Zeit abläuft.</p><blockquote>I looked in Windows, for the Wealth<br>I could not hope—for Mine—</blockquote><p>Mein Rad schläft, bis ihr mir die richtige Zahl bringt. Vier Ziffern.</p>',
+  hints:['Meine Pausen sind die langen Striche im Gedicht: — . Zählt sie.','Jede Strophe ergibt eine Ziffer. Nur die ersten vier Strophen.']},
+ {title:'Das Rad dreht sich wieder.',
+  body:'<p>Dieses Jahr gehört dem <b>Pferd 马</b>. Aber mein Tier ist ein anderes:</p><blockquote>The Birds and I, had often shared<br>In Nature\'s—Dining Room—</blockquote><p>Findet <b>mein Zeichen</b> irgendwo im Büro. Dort wartet mein Essen – und eine Frage. Die Antwort gehört hierher.</p>',
+  hints:['Nur ein einziges Tier im Rad ist ein Vogel.','Sucht im Büro das Zeichen 鸡 (Hahn).','Zählt im Rad vom Pferd (2026) weiter, bis ihr beim Hahn seid. Jeder Schritt ist ein Jahr.']},
+ {title:'Endlich.',
+  body:'<div id="photo"></div><blockquote>Nor was I hungry—so I found<br>That Hunger—was a way<br>Of Persons outside Windows—<br>The Entering—takes away—</blockquote><p><b>Bringt mir jetzt mein Essen!</b> Erst wenn es bei mir ist, habt ihr gewonnen.</p>'}
+];
+
+let S={stage:1,start:0,hints:0,end:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(window.claude?.hot?.data?.stage!=null)Object.assign(S,window.claude.hot.data);
+if(!STAGES[S.stage])S.stage=1;
+if(!S.start){S.start=Date.now()}
+window.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const pt=(r,a)=>[300+r*Math.sin(a),300-r*Math.cos(a)];
+
+function drawWheel(){
+  const step=Math.PI*2/12;
+  // turn the bird to the top at the end, the horse while it is "this year"
+  const target=S.stage>=3?9:S.stage===2?6:0, rot=target*30;
+  $('ring').innerHTML=ANIMALS.map(([c,n],i)=>{
+    const a=i*step,[x,y]=pt(196,a),[lx,ly]=pt(140,a),[s1,s2]=pt(258,a+step/2),[e1,e2]=pt(112,a+step/2);
+    const lit=S.stage>=2, me=S.stage>=3?c==='鸡':(S.stage===2&&c==='马');
+    const op=!lit?.22:(S.stage>=3&&!me?.35:1);
+    return `<g class="seg" opacity="${op}">
+      <line x1="${e1}" y1="${e2}" x2="${s1}" y2="${s2}" stroke="#e9b949" stroke-opacity=".45" stroke-width="2"/>
+      ${me?`<circle cx="${x}" cy="${y}" r="42" fill="#e9b949" opacity=".25"/>`:''}
+      <text transform="rotate(${rot} ${x} ${y})" x="${x}" y="${y+16}" text-anchor="middle" font-family="Ma Shan Zheng,serif" font-size="50" fill="${me?'#fff':'#f7e3a8'}">${c}</text>
+      <text transform="rotate(${rot} ${lx} ${ly})" x="${lx}" y="${ly+5}" text-anchor="middle" font-family="Inter,sans-serif" font-size="15" font-weight="600" fill="#f7e3a8">${n}${c==='马'&&lit?' · 2026':''}</text>
+    </g>`}).join('');
+  $('ring').style.transform=`rotate(${-rot}deg)`;
+  $('center').innerHTML=S.stage<2
+    ?`<rect x="268" y="292" width="64" height="52" rx="8" fill="#e9b949"/><path d="M280 292v-16a20 20 0 0 1 40 0v16" stroke="#e9b949" stroke-width="10" fill="none"/><circle cx="300" cy="314" r="7" fill="#4a080b"/><rect x="297" y="316" width="6" height="16" fill="#4a080b"/>`
+    :`<text x="300" y="${S.stage>=3?332:326}" text-anchor="middle" font-family="Ma Shan Zheng,serif" font-size="${S.stage>=3?96:80}" fill="#e9b949">${S.stage>=3?'鸡':'年'}</text>`;
+}
+
+function render(){
+  const st=STAGES[S.stage];
+  const shown=(st.hints||[]).slice(0,S.hints);
+  $('card').innerHTML=`<h2>${st.title}</h2>${st.body}`+
+    (st.hints?`<form id="f"><input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Code, vier Ziffern" placeholder="····"><button>Öffnen</button></form><div id="msg" role="status"></div>
+      <div class="hints">${shown.map(h=>`<p>Tipp: ${h}</p>`).join('')}</div>
+      ${S.hints<st.hints.length?`<button class="ghost" id="hint" type="button">Tipp ${S.hints+1} von ${st.hints.length} zeigen</button>`:''}`:'');
+  if(S.stage===3){
+    const ph=$('photo');ph.style.display='block';
+    const img=new Image();img.alt='Die hungrige Person';
+    img.onload=()=>{ph.textContent='';ph.append(img)};
+    img.onerror=()=>{ph.innerHTML='<div class="ph">Hier erscheint euer Foto: die Person, die Chicken isst.</div>'};
+    img.src='chicken.jpg';
+  }
+  $('hint')?.addEventListener('click',()=>{S.hints++;save();render()});
+  $('f')?.addEventListener('submit',check);
+  drawWheel();
+}
+
+async function sha(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function check(e){
+  e.preventDefault();
+  const v=$('code').value.trim(), m=$('msg');
+  if((await sha(v))===HASH[S.stage-1]){
+    S.stage++;S.hints=0;if(S.stage===3)S.end=Date.now();save();update();
+  }else{
+    m.className='bad';m.textContent=v.length<4?'Es sind vier Ziffern.':'Nicht ganz. Das Rad bleibt still.';
+    $('f').classList.remove('shake');void $('f').offsetWidth;$('f').classList.add('shake');
+  }
+}
+
+function tick(){
+  const left=S.start?LIMIT-((S.end||Date.now())-S.start):LIMIT;
+  const t=Math.max(0,left),mm=String(Math.floor(t/60000)).padStart(2,'0'),ss=String(Math.floor(t/1000)%60).padStart(2,'0');
+  $('timer').textContent=S.stage===3?`Geschafft · ${mm}:${ss} übrig`:`${mm}:${ss}`;
+  $('timer').classList.toggle('late',S.start&&left<=0&&S.stage<3);
+}
+function update(){render();tick()}
+
+let armed=false;
+$('reset').addEventListener('click',()=>{
+  if(!armed){armed=true;$('reset').textContent='Wirklich neu starten?';setTimeout(()=>{armed=false;$('reset').textContent='Neu starten'},3000);return}
+  armed=false;$('reset').textContent='Neu starten';S={stage:1,start:Date.now(),hints:0,end:0};save();update();
+});
+
+setInterval(tick,500);
+save();
+update();
+}
+</script>
+</body>
+</html>
