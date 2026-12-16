@@ -59,7 +59,7 @@ footer button{min-height:44px;font-size:14px}
 <body>
 <header>
   <h1>我饿了 <span>Hungrig</span></h1>
-  <div id="timer" aria-live="off">11:00</div>
+  <div id="timer" aria-live="off">20:00</div>
 </header>
 <main>
   <div class="stage">
@@ -88,11 +88,11 @@ footer button{min-height:44px;font-size:14px}
 const ANIMALS=[['鼠','Ratte'],['牛','Büffel'],['虎','Tiger'],['兔','Hase'],['龙','Drache'],['蛇','Schlange'],['马','Pferd'],['羊','Ziege'],['猴','Affe'],['鸡','Hahn'],['狗','Hund'],['猪','Schwein']];
 // shortcut: SHA-256 only hides the codes from a quick look at the source; the texts after each code are still readable there.
 const HASH=['0a95ca5e3efad73cd92ae12559d1189d05ff48b6344f0f83f760e59352f22689','8f0f97e140e126a4404a09eb1e14a53b7c742701c4290a5d1702d14daec22ee8'];
-// players arrive after ~4 min on poem + window; the game master keeps the full 15 min
-const LIMIT=11*60*1000, KEY='hungry-state';
+// each player's 20 minutes start at the name screen
+const LIMIT=20*60*1000, KEY='hungry-state';
 
 // leaderboard Worker (hungrig-rangliste); empty = no leaderboard, game still works
-const API='';
+const API='https://hungrig-rangliste.hungrig-rangliste.workers.dev';
 
 const STAGES=[
  {title:'Wer seid ihr?',
